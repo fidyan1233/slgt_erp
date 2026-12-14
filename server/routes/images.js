@@ -1,0 +1,31 @@
+const router = require('express').Router();
+const { db } = require('../db');
+
+// GET /api/images/12  -> photo dikhana
+router.get('/:id', (req, res) => {
+  try {
+    const row = db.prepare('SELECT mime, data FROM part_images WHERE id = ?').get(Number(req.params.id));
+    if (!row) return res.status(404).end();
+    res.set({
+      'Content-Type': row.mime,
+      'Cache-Control': 'public, max-age=31536000, immutable', // photo kabhi badalti nahi, sirf delete hoti hai
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(row.data);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+});
+
+// DELETE /api/images/12  -> photo delete karna
+router.delete('/:id', (req, res) => {
+  try {
+    const r = db.prepare('DELETE FROM part_images WHERE id = ?').run(Number(req.params.id));
+    if (r.changes === 0) return res.status(404).json({ message: 'Photo nahi mili' });
+    res.json({ deleted: Number(req.params.id) });
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+});
+
+module.exports = router;
