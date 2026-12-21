@@ -4,9 +4,282 @@ import { api, downloadCsv, fmtDate, fmtDateTime, fmtL, today } from '../../api';
 import DateFilter, { describeRange } from '../../components/DateFilter.jsx';
 import FormModal from '../../components/FormModal.jsx';
 import { useOilMeta } from './oilShared.jsx';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const round3 = (n) => Math.round(n * 1000) / 1000;
 const LIMIT = 1000; // server ek baar mein itne hi records bhejta hai
+
+
+async function createSlgtLogo() {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">
+      <defs>
+        <linearGradient id="slgt-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3b82f6"/>
+          <stop offset="1" stop-color="#7c3aed"/>
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="url(#slgt-grad)"/>
+      <path d="M28 10 H16 a5 5 0 0 0 0 10 H24 a5 5 0 0 1 0 10 H12"
+        fill="none" stroke="#fff" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
+
+  const url = URL.createObjectURL(
+    new Blob([svg], { type: 'image/svg+xml' })
+  );
+
+  try {
+    const img = new Image();
+    img.src = url;
+
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 320;
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, 320, 320);
+
+    return canvas.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function createOilReportPdf(summary, month,issueRecords) {
+  const doc = new jsPDF('landscape', 'mm', 'a4');
+  const logo = await createSlgtLogo();
+
+ const pageWidth = doc.internal.pageSize.getWidth();
+  const [year, monthNumber] = month.split('-').map(Number);
+
+  const monthName = new Date(year, monthNumber - 1, 1)
+    .toLocaleDateString('en-GB', {
+      month: 'long',
+      year: 'numeric',
+    });
+
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  const generatedDate = new Date().toLocaleDateString('en-GB');
+
+  // PAGE 1: MONTHLY SUMMARY
+  doc.addImage(logo, 'PNG', 14, 10, 18, 18);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(35, 42, 55);
+  doc.text('SLGT', 37, 18);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text('Parts Inventory', 37, 24);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(17);
+  doc.text('MONTHLY OIL STOCK REPORT', pageWidth - 14, 17, {
+    align: 'right',
+  });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(monthName, pageWidth - 14, 24, {
+    align: 'right',
+  });
+
+  doc.line(14, 34, pageWidth - 14, 34);
+
+  doc.text(
+    `Report Period: 01 ${monthName} - ${lastDay} ${monthName}`,
+    14,
+    43
+  );
+
+  doc.text(`Generated On: ${generatedDate}`, pageWidth - 14, 43, {
+    align: 'right',
+  });
+
+  const summaryRows = summary.map((s) => [
+    s.oil,
+    fmtL(s.opening) + ' L',
+    fmtL(s.received) + ' L',
+    fmtL(s.opening + s.received) + ' L',
+    fmtL(s.issued) + ' L',
+    fmtL(s.returned) + ' L',
+    fmtL(s.closing) + ' L',
+  ]);
+
+  autoTable(doc, {
+    startY: 51,
+    head: [[
+      'Oil Type',
+      'Opening Stock',
+      'Received',
+      'Total Available',
+      'Issued',
+      'Returned',
+      'Closing Stock',
+    ]],
+    body: summaryRows,
+    theme: 'grid',
+    styles: {
+      fontSize: 9,
+      cellPadding: 5,
+    },
+    headStyles: {
+      fillColor: [40, 48, 65],
+      textColor: 255,
+      halign: 'center',
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  doc.setFontSize(9);
+  doc.text(
+    'Closing Stock = Opening + Received + Returned - Issued',
+    14,
+    doc.lastAutoTable.finalY + 12
+  );
+
+  // PAGE 2: MONTHLY OIL REGISTER
+  doc.addPage();
+
+  doc.addImage(logo, 'PNG', 14, 9, 14, 14);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.setTextColor(35, 42, 55);
+  doc.text('SLGT - MONTHLY OIL REGISTER', 33, 16);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(
+    `Month: ${monthName} | Total Records: ${issueRecords.length}`,
+    14,
+    30
+  );
+
+  const registerRows = issueRecords.map((i) => [
+   i.issueNo || '-',
+  i.date ? fmtDate(i.date.slice(0, 10)) : '-',
+  i.oil || '-',
+  i.category || '-',
+  fmtL(i.quantity),
+  fmtL(i.returned),
+  fmtL(i.netUsed),
+  i.approvedBy || '-',
+  i.issuedFor || '-',
+  i.issuedTo || '-',
+  i.issuedBy || '-',
+  ]);
+
+  autoTable(doc, {
+    startY: 36,
+    head: [[
+      'Issue No',
+      'Date',
+      'Oil',
+      'Category',
+      'Qty (L)',
+      'Returned',
+      'Net Used',
+      'Approved By',
+      'Issued For',
+      'Issued To',
+      'Issued By',
+    ]],
+    body: registerRows,
+    theme: 'grid',
+    styles: {
+      font: 'helvetica',
+      fontSize: 7,
+      cellPadding: 2.2,
+      overflow: 'linebreak',
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: [40, 48, 65],
+      textColor: 255,
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 21 },
+      1: { cellWidth: 20 },
+      2: { cellWidth: 24 },
+      3: { cellWidth: 20 },
+      4: { cellWidth: 15, halign: 'right' },
+      5: { cellWidth: 17, halign: 'right' },
+      6: { cellWidth: 17, halign: 'right' },
+      7: { cellWidth: 23 },
+      8: { cellWidth: 22 },
+      9: { cellWidth: 22 },
+      10: { cellWidth: 22 },
+    },
+    margin: { left: 14, right: 14, bottom: 18 },
+    showHead: 'everyPage',
+    didDrawPage: () => {
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      doc.setFontSize(8);
+      doc.setTextColor(100, 105, 115);
+
+      doc.text(
+        'SLGT | Parts Inventory Management System',
+        14,
+        pageHeight - 8
+      );
+
+      doc.text(
+        `Monthly Oil Register - ${monthName}`,
+        pageWidth - 14,
+        pageHeight - 8,
+        { align: 'right' }
+      );
+    },
+  });
+
+  // REGISTER TOTALS
+  const totalQuantity = issueRecords.reduce(
+    (sum, i) => sum + Number(i.quantity || 0), 0
+  );
+
+  const totalReturned = issueRecords.reduce(
+    (sum, i) => sum + Number(i.returned || 0), 0
+  );
+
+  const totalNetUsed = issueRecords.reduce(
+    (sum, i) => sum + Number(i.netUsed || 0), 0
+  );
+
+  const finalY = doc.lastAutoTable.finalY;
+
+  if (finalY > doc.internal.pageSize.getHeight() - 45) {
+    doc.addPage();
+  }
+
+  const totalY = finalY > doc.internal.pageSize.getHeight() - 45
+    ? 25
+    : finalY + 12;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(35, 42, 55);
+
+  doc.text(`Total Records: ${issueRecords.length}`, 14, totalY);
+  doc.text(`Total Issued: ${fmtL(totalQuantity)} L`, 85, totalY);
+  doc.text(`Total Returned: ${fmtL(totalReturned)} L`, 155, totalY);
+  doc.text(`Net Used: ${fmtL(totalNetUsed)} L`, 230, totalY);
+
+  return doc;
+}
+
 
 export default function OilRegister() {
   const { oils, sugg, reload: reloadMeta } = useOilMeta();
@@ -15,6 +288,84 @@ export default function OilRegister() {
   const [pendingCount, setPendingCount] = useState(0);
   const [editing, setEditing] = useState(null); // { issue, focusKey }
   const [msg, setMsg] = useState(null);
+  // Monthly Oil Summary
+  const [summaryMonth, setSummaryMonth] = useState(today().slice(0, 7));
+  const [monthlySummary, setMonthlySummary] = useState([]);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const [reportPreviewUrl, setReportPreviewUrl] = useState('');
+  const [reportGenerating, setReportGenerating] = useState(false);
+  const [reportError, setReportError] = useState('');
+
+
+  const getMonthlyIssueRecords = async () => {
+  const [year, month] = summaryMonth.split('-').map(Number);
+
+  const from = `${summaryMonth}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const to = `${summaryMonth}-${String(lastDay).padStart(2, '0')}`;
+
+  return api.get(
+    `/oil/issues?from=${from}&to=${to}`
+  );
+};
+
+const previewOilReport = async () => {
+  try {
+    setReportGenerating(true);
+    setReportError('');
+
+    const data = await getMonthlyIssueRecords();
+
+    const records = Array.isArray(data)
+      ? data
+      : (data.issues || []);
+
+    const doc = await createOilReportPdf(
+      monthlySummary,
+      summaryMonth,
+      records
+    );
+
+    const blob = doc.output('blob');
+    const url = URL.createObjectURL(blob);
+
+    if (reportPreviewUrl) {
+      URL.revokeObjectURL(reportPreviewUrl);
+    }
+
+    setReportPreviewUrl(url);
+  } catch (e) {
+    setReportError(e.message || 'Report preview nahi ban saki');
+  } finally {
+    setReportGenerating(false);
+  }
+};
+
+const downloadOilReport = async () => {
+  try {
+    setReportGenerating(true);
+    setReportError('');
+
+    const data = await getMonthlyIssueRecords();
+
+    const records = Array.isArray(data)
+      ? data
+      : (data.issues || []);
+
+    const doc = await createOilReportPdf(
+      monthlySummary,
+      summaryMonth,
+      records
+    );
+
+    doc.save(`SLGT-Oil-Report-${summaryMonth}.pdf`);
+  } catch (e) {
+    setReportError(e.message || 'PDF download nahi hui');
+  } finally {
+    setReportGenerating(false);
+  }
+};
 
   // Shuru mein sirf Today ki date ke records (page halka rahe). Purane ke liye date filter.
   //   /oil?pending=1   -> crane-baaki wale (All dates mein, kyunke wo purane bhi ho sakte hain)
@@ -31,10 +382,32 @@ export default function OilRegister() {
     Object.entries(filters).forEach(([k, v]) => { if (v) p.set(k, v); });
     return api.get('/oil/issues?' + p.toString()).then(setIssues).catch((e) => setMsg({ type: 'error', text: e.message }));
   }, [filters]);
-  const loadPending = useCallback(() => api.get('/oil/issues?pending=1').then((r) => setPendingCount(r.length)).catch(() => {}), []);
+  const loadPending = useCallback(() => api.get('/oil/issues?pending=1').then((r) => setPendingCount(r.length)).catch(() => { }), []);
 
   useEffect(() => { loadIssues(); }, [loadIssues]);
   useEffect(() => { loadPending(); }, [loadPending]);
+
+  useEffect(() => {
+    let active = true;
+
+    setSummaryLoading(true);
+    setSummaryError('');
+
+    api.get('/oil/summary?month=' + summaryMonth)
+      .then((data) => {
+        if (active) setMonthlySummary(data);
+      })
+      .catch((e) => {
+        if (active) setSummaryError(e.message);
+      })
+      .finally(() => {
+        if (active) setSummaryLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [summaryMonth]);
 
   const refreshAll = () => Promise.all([loadIssues(), reloadMeta(), loadPending()]);
   const setF = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
@@ -95,7 +468,7 @@ export default function OilRegister() {
 
   return (
     <>
-      <div className="oil-cards">
+      <div className="oil-cards monthly-summary-cards">
         {oils.map((o) => (
           <div key={o.id} className="card oil-card">
             <span>{o.name}</span>
@@ -104,6 +477,103 @@ export default function OilRegister() {
           </div>
         ))}
       </div>
+
+
+
+      {/* MONTHLY OIL REPORT */}
+      <div className="panel" style={{ padding: '18px', marginBottom: '20px' }}>
+
+        <div className="toolbar" style={{ justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Monthly Oil Report</h3>
+            <p className="muted" style={{ margin: '5px 0 0' }}>
+              Generate professional monthly PDF report
+            </p>
+          </div>
+
+          <input
+            type="month"
+            value={summaryMonth}
+            onChange={(e) => {
+              setSummaryMonth(e.target.value);
+              if (reportPreviewUrl) {
+                URL.revokeObjectURL(reportPreviewUrl);
+                setReportPreviewUrl('');
+              }
+            }}
+            style={{ maxWidth: '180px' }}
+          />
+        </div>
+
+        {summaryLoading && (
+          <p className="muted">Loading monthly data...</p>
+        )}
+
+        {summaryError && (
+          <div className="alert error">{summaryError}</div>
+        )}
+
+        {reportError && (
+          <div className="alert error">{reportError}</div>
+        )}
+
+        {!summaryLoading && !summaryError && (
+          <>
+            <div className="toolbar" style={{ marginTop: '16px' }}>
+              <button
+                onClick={previewOilReport}
+                disabled={reportGenerating || monthlySummary.length === 0}
+              >
+                {reportGenerating ? 'Generating...' : 'Preview Report'}
+              </button>
+
+              <button
+                className="secondary"
+                onClick={downloadOilReport}
+                disabled={reportGenerating || monthlySummary.length === 0}
+              >
+                Download PDF
+              </button>
+            </div>
+
+            <p className="muted">
+              Report includes opening stock, received, available,
+              issued, returned and closing stock for each oil separately.
+            </p>
+          </>
+        )}
+
+        {reportPreviewUrl && (
+          <div style={{ marginTop: '18px' }}>
+            <h3>Report Preview</h3>
+
+            <iframe
+              src={reportPreviewUrl}
+              title="Monthly Oil Report Preview"
+              style={{
+                width: '100%',
+                height: '650px',
+                border: '1px solid var(--border, #444)',
+                borderRadius: '8px',
+                background: '#fff',
+              }}
+            />
+
+            <button
+              className="secondary"
+              style={{ marginTop: '12px' }}
+              onClick={() => {
+                URL.revokeObjectURL(reportPreviewUrl);
+                setReportPreviewUrl('');
+              }}
+            >
+              Close Preview
+            </button>
+          </div>
+        )}
+      </div>
+
+
 
       {msg && <div className={'alert ' + msg.type}>{msg.text}</div>}
 

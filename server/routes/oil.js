@@ -1844,4 +1844,109 @@ router.get('/log', async (req, res) => {
   }
 });
 
+
+
+// ---------- MONTHLY OIL SUMMARY ----------
+
+// GET /api/oil/summary?month=2026-12
+router.get('/summary', async (req, res) => {
+  try {
+    const month = String(req.query.month || '');
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return res.status(400).json({
+        message: 'Month YYYY-MM format mein dein (example: 2026-12)',
+      });
+    }
+
+    const startDate = `${month}-01`;
+
+    const [year, monthNumber] = month.split('-').map(Number);
+    const nextMonthDate = new Date(Date.UTC(year, monthNumber, 1));
+    const endDate = nextMonthDate.toISOString().slice(0, 10);
+
+    const result = await query(
+      `
+      SELECT
+        t.id AS "oilId",
+        t.name AS oil,
+
+        -- Selected month se pehle ka stock
+        (
+          COALESCE((
+            SELECT SUM(s.quantity_ml)
+            FROM oil_stock_in s
+            WHERE s.oil_id = t.id
+              AND s.date < $1
+          ), 0)
+          +
+          COALESCE((
+            SELECT SUM(r.quantity_ml)
+            FROM oil_returns r
+            JOIN oil_issues i ON i.id = r.issue_id
+            WHERE i.oil_id = t.id
+              AND r.date < $1
+          ), 0)
+          -
+          COALESCE((
+            SELECT SUM(i.quantity_ml)
+            FROM oil_issues i
+            WHERE i.oil_id = t.id
+              AND i.date < $1
+          ), 0)
+        ) AS opening_ml,
+
+        -- Selected month mein received stock
+        COALESCE((
+          SELECT SUM(s.quantity_ml)
+          FROM oil_stock_in s
+          WHERE s.oil_id = t.id
+            AND s.date >= $1 AND s.date < $2
+        ), 0) AS received_ml,
+
+        -- Selected month mein issued oil
+        COALESCE((
+          SELECT SUM(i.quantity_ml)
+          FROM oil_issues i
+          WHERE i.oil_id = t.id
+            AND i.date >= $1 AND i.date < $2
+        ), 0) AS issued_ml,
+
+        -- Selected month mein returned oil
+        COALESCE((
+          SELECT SUM(r.quantity_ml)
+          FROM oil_returns r
+          JOIN oil_issues i ON i.id = r.issue_id
+          WHERE i.oil_id = t.id
+            AND r.date >= $1 AND r.date < $2
+        ), 0) AS returned_ml
+
+      FROM oils t
+      ORDER BY t.id
+      `,
+      [startDate, endDate]
+    );
+
+    res.json(result.rows.map((r) => {
+      const opening = Number(r.opening_ml);
+      const received = Number(r.received_ml);
+      const issued = Number(r.issued_ml);
+      const returned = Number(r.returned_ml);
+
+      return {
+        oilId: r.oilId,
+        oil: r.oil,
+        opening: L(opening),
+        received: L(received),
+        issued: L(issued),
+        returned: L(returned),
+        netUsed: L(issued - returned),
+        closing: L(opening + received + returned - issued),
+      };
+    }));
+  } catch (e) {
+    sendError(res, e);
+  }
+});
+
 module.exports = router;

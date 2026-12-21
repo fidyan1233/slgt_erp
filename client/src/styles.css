@@ -12,7 +12,7 @@ h3 { margin: 24px 0 10px; }
 .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-x: auto; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
 .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 6px; }
-.card span { color: #6b7280; font-size: 13px; }
+.card span { color: #000000; font-size: 17px; }
 .card strong { font-size: 28px; }
 .card.warn strong { color: #dc2626; }
 .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
@@ -185,3 +185,233 @@ button.chip.link:hover { background: #eff6ff; }
 button.chip.arrow { width: 34px; height: 34px; padding: 0; font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 button.chip:disabled { opacity: .4; cursor: not-allowed; }
 button.chip:disabled:hover { background: #fff; }
+
+
+
+/* =================================
+   STOCKPILOT MOBILE RESPONSIVE UI
+   ================================= */
+
+@media (max-width: 700px) {
+
+  /* Main layout */
+  .layout {
+    flex-direction: column;
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  /* Header / Sidebar */
+  .sidebar {
+    width: 100%;
+    padding: 16px 14px;
+  }
+
+  .logo {
+    margin: 4px 0 18px 4px;
+  }
+
+  .logo-text strong {
+    font-size: 19px;
+  }
+
+  /* Main navigation - 3 columns */
+  .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sidebar nav a {
+    text-align: center;
+    padding: 10px 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* Main content */
+  .content {
+    width: 100%;
+    padding: 16px 12px;
+    min-width: 0;
+  }
+
+  h2 {
+    font-size: 21px;
+  }
+
+  h3 {
+    font-size: 17px;
+  }
+
+  /* Cards */
+  .cards,
+  .cards.three,
+  .oil-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    padding: 13px;
+    min-width: 0;
+  }
+
+  .card strong,
+  .oil-card strong {
+    font-size: 22px;
+  }
+
+  /* Two column sections */
+  .two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Forms */
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid .full {
+    grid-column: auto;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  button {
+    min-height: 40px;
+  }
+
+  /* Oil tabs - horizontal scrolling */
+  .subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    gap: 4px;
+    padding-bottom: 2px;
+  }
+
+  .subtabs a {
+    flex-shrink: 0;
+    padding: 10px 12px;
+  }
+
+  /* Tables */
+  .panel {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 600px;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    width: 100%;
+  }
+
+  .toolbar input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Part details */
+  .details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-list > div {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  /* Calendar */
+  .cal-cell {
+    min-height: 55px;
+  }
+
+  .cal-grid {
+    gap: 3px;
+  }
+
+  /* Modals */
+  .modal {
+    padding: 16px;
+    max-height: 85vh;
+  }
+
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+
+  .content {
+    padding: 12px 9px;
+  }
+
+  .sidebar {
+    padding: 13px 9px;
+  }
+
+  .sidebar nav a {
+    font-size: 12px;
+    padding: 9px 3px;
+  }
+
+   .cards,
+  .cards.three,
+  .oil-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+
+  .card strong,
+  .oil-card strong {
+    font-size: 21px;
+  }
+}
+/* Monthly Oil Summary Layout */
+.monthly-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.monthly-summary-cards .oil-card {
+  min-width: 0;
+}
+
+.monthly-summary-cards .oil-card p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.monthly-summary-cards .oil-card p strong {
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .monthly-summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .monthly-summary-cards {
+    grid-template-columns: 1fr;
+  }
+}
