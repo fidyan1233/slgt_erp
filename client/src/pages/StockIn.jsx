@@ -74,7 +74,9 @@ export default function StockIn() {
         </label>
         <div className="full">
           <p className="muted">
-            {existing ? `Ye part pehle se hai (${existing.partId}), stock add hoga.` : 'Naya part hoga, Part ID khud ban jayegi (PART-000X).'}
+            {existing
+              ? `This part already exists (${existing.partId}). Stock will be added to the existing part.`
+              : 'This will be a new part, and a Part ID will be generated automatically (PART-000X).'}
           </p>
           <button type="submit">Add Stock</button>
         </div>
@@ -85,7 +87,7 @@ export default function StockIn() {
         <table>
           <thead><tr><th>Date</th><th>Part ID</th><th>Name</th><th>Part No.</th><th>Category</th><th>Qty</th><th>Used For</th><th>Note</th></tr></thead>
           <tbody>
-            {history.length === 0 && <tr><td colSpan="8" className="muted">Abhi koi entry nahi.</td></tr>}
+            {history.length === 0 && <tr><td colSpan="8" className="muted">No entries yet.</td></tr>}
             {history.map((r) => (
               <tr key={r._id}>
                 <td>{fmtDate(r.date)}</td><td><Link to={'/parts/' + r.partId}>{r.partId}</Link></td><td>{r.partName}</td><td>{r.partNumber}</td>

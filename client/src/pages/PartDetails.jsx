@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, fmtCreated, fmtDate, imageUrl, resizeImage, uploadImage } from '../api';
 import PartEditModal from '../components/PartEditModal.jsx';
+import { useImageViewer } from '../context/ImageViewerContext.jsx';
 
 const LOW = 5;
 const MAX_IMAGES = 10;
@@ -10,6 +11,8 @@ export default function PartDetails() {
   const { partId } = useParams();
   const navigate = useNavigate();
   const fileRef = useRef(null);
+  const cameraRef = useRef(null);
+  const { openImage } = useImageViewer();
 
   const [data, setData] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -33,7 +36,7 @@ export default function PartDetails() {
 
   useEffect(() => {
     load();
-    api.get('/parts/categories').then(setCategories).catch(() => {});
+    api.get('/parts/categories').then(setCategories).catch(() => { });
   }, [load]);
 
   const onFiles = async (e) => {
@@ -123,9 +126,25 @@ export default function PartDetails() {
       <div className="details-grid">
         <div className="panel gallery">
           {activeImg ? (
-            <a href={imageUrl(activeImg)} target="_blank" rel="noreferrer" title="Badi photo kholein">
-              <img className="main-img" src={imageUrl(activeImg)} alt={part.partName} />
-            </a>
+            <img
+              className="main-img"
+              src={imageUrl(activeImg)}
+              alt={part.partName}
+              title="Click to view image"
+              style={{ cursor: 'zoom-in' }}
+              onClick={() => {
+                const allImages = images.map((img) => ({
+                  src: imageUrl(img.id),
+                  alt: part.partName,
+                }));
+
+                const selectedIndex = images.findIndex(
+                  (img) => img.id === activeImg
+                );
+
+                openImage(allImages, selectedIndex >= 0 ? selectedIndex : 0);
+              }}
+            />
           ) : (
             <div className="no-img">Photo nahi hai</div>
           )}
@@ -134,18 +153,70 @@ export default function PartDetails() {
             <div className="thumbs">
               {images.map((i) => (
                 <div key={i.id} className={'thumb' + (i.id === activeImg ? ' active' : '')}>
-                  <img src={imageUrl(i.id)} alt="" onClick={() => setActiveImg(i.id)} />
+                  <img
+                    src={imageUrl(i.id)}
+                    alt={part.partName}
+                    style={{ cursor: 'zoom-in' }}
+                    onClick={() => {
+                      setActiveImg(i.id);
+
+                      const allImages = images.map((img) => ({
+                        src: imageUrl(img.id),
+                        alt: part.partName,
+                      }));
+
+                      const selectedIndex = images.findIndex(
+                        (img) => img.id === i.id
+                      );
+
+                      openImage(allImages, selectedIndex >= 0 ? selectedIndex : 0);
+                    }}
+                  />
                   <button type="button" className="thumb-del" title="Photo delete karein" onClick={() => removeImage(i.id)}>×</button>
                 </div>
               ))}
             </div>
           )}
 
-          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
-          <button className="secondary" disabled={uploading || images.length >= MAX_IMAGES} onClick={() => fileRef.current.click()}>
-            {uploading ? 'Upload ho rahi hai...' : '+ Photo add karein'}
-          </button>
-          <p className="muted">Pehli photo Parts list mein dikhti hai. Max {MAX_IMAGES} photos.</p>
+          {/* Direct Camera Capture */}
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={onFiles}
+          />
+
+          {/* Gallery Upload */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={onFiles}
+          />
+
+          <div className="image-upload-actions">
+            <button
+              type="button"
+              disabled={uploading || images.length >= MAX_IMAGES}
+              onClick={() => cameraRef.current?.click()}
+            >
+              {uploading ? 'Uploading...' : '📷 Take Photo'}
+            </button>
+
+            <button
+              type="button"
+              className="secondary"
+              disabled={uploading || images.length >= MAX_IMAGES}
+              onClick={() => fileRef.current?.click()}
+            >
+              🖼 Choose from Gallery
+            </button>
+          </div>
+          <p className="muted">First photo will be displayed in the Parts List. Max {MAX_IMAGES} Images.</p>
         </div>
 
         <div>
@@ -177,7 +248,7 @@ export default function PartDetails() {
         <table>
           <thead><tr><th>Date</th><th>Qty</th><th>Used For</th><th>Note</th></tr></thead>
           <tbody>
-            {stockIn.length === 0 && <tr><td colSpan="4" className="muted">Koi entry nahi.</td></tr>}
+            {stockIn.length === 0 && <tr><td colSpan="4" className="muted">No entries yet.</td></tr>}
             {stockIn.map((r) => (
               <tr key={r._id}><td>{fmtDate(r.date)}</td><td>+{r.quantity}</td><td>{r.usedFor}</td><td>{r.note}</td></tr>
             ))}
@@ -190,7 +261,7 @@ export default function PartDetails() {
         <table>
           <thead><tr><th>Date</th><th>Qty</th><th>Issued To</th><th>Issued For</th></tr></thead>
           <tbody>
-            {stockOut.length === 0 && <tr><td colSpan="4" className="muted">Koi entry nahi.</td></tr>}
+            {stockOut.length === 0 && <tr><td colSpan="4" className="muted">No entries yet.</td></tr>}
             {stockOut.map((r) => (
               <tr key={r._id}><td>{fmtDate(r.date)}</td><td>-{r.quantity}</td><td>{r.issuedTo}</td><td>{r.issuedFor}</td></tr>
             ))}
@@ -207,7 +278,7 @@ export default function PartDetails() {
             setEditing(false);
             setMsg({ type: 'success', text: 'Details update ho gayin' });
             await load();
-            api.get('/parts/categories').then(setCategories).catch(() => {});
+            api.get('/parts/categories').then(setCategories).catch(() => { });
           }}
         />
       )}

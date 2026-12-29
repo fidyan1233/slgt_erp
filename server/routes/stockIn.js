@@ -77,6 +77,7 @@
 
 const router = require('express').Router();
 const { query, withTransaction, PART_ID, toDate } = require('../db.pg');
+const { requireAdmin } = require('../middleware/auth');
 
 // Part details response format
 const PART_COLUMNS = `
@@ -130,7 +131,7 @@ router.get('/', async (req, res) => {
 
 // Naya part number => naya part
 // Existing part number => usi part ki quantity increase
-router.post('/', async (req, res) => {
+router.post('/',requireAdmin, async (req, res) => {
   try {
     const {
       partName,

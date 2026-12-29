@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api, imageUrl } from '../api';
 import PartEditModal from '../components/PartEditModal.jsx';
 
+import { useImageViewer } from '../context/ImageViewerContext.jsx';
+
 const LOW = 5;
 
 export default function Parts() {
@@ -12,8 +14,9 @@ export default function Parts() {
   const [category, setCategory] = useState('');
   const [msg, setMsg] = useState(null);
   const [editing, setEditing] = useState(null); // part object ya null
+  const { openImage } = useImageViewer();
 
-  const loadCategories = () => api.get('/parts/categories').then(setCategories).catch(() => {});
+  const loadCategories = () => api.get('/parts/categories').then(setCategories).catch(() => { });
 
   const loadParts = () => {
     const params = new URLSearchParams();
@@ -83,9 +86,24 @@ export default function Parts() {
             {parts.map((p) => (
               <tr key={p._id}>
                 <td>
-                  {p.coverImageId
-                    ? <img className="thumb-sm" src={imageUrl(p.coverImageId)} alt="" loading="lazy" />
-                    : <div className="thumb-sm empty" />}
+                  {p.coverImageId ? (
+                    <img
+                      className="thumb-sm"
+                      src={imageUrl(p.coverImageId)}
+                      alt={p.partName}
+                      loading="lazy"
+                      title="Click to view image"
+                      style={{ cursor: 'zoom-in' }}
+                      onClick={() =>
+                        openImage({
+                          src: imageUrl(p.coverImageId),
+                          alt: p.partName,
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="thumb-sm empty" />
+                  )}
                 </td>
                 <td><Link to={'/parts/' + p.partId}>{p.partId}</Link></td>
                 <td><Link to={'/parts/' + p.partId}>{p.partName}</Link></td>

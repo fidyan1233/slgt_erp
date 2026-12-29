@@ -162,7 +162,7 @@ export default function Activity() {
             );
           })}
         </div>
-        <p className="muted cal-legend">In / Out ke saath transactions ki ginti hai. Kisi din par click karke uski poori list dekhein.</p>
+        <p className="muted cal-legend">Transaction count (In / Out). Click on any day to view its complete transaction list.</p>
       </div>
 
       <div className="page-head day-head">
@@ -189,7 +189,7 @@ export default function Activity() {
               </thead>
               <tbody>
                 {detail.transactions.length === 0 && (
-                  <tr><td colSpan="9" className="muted">Is din koi transaction nahi hui.</td></tr>
+                  <tr><td colSpan="9" className="muted">No transactions were recorded on this day.</td></tr>
                 )}
                 {detail.transactions.map((r) => {
                   const entered = localDateOf(r.createdAt);

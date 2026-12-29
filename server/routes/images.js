@@ -34,6 +34,7 @@
 
 const router = require('express').Router();
 const { query } = require('../db.pg');
+const { requireAdmin } = require('../middleware/auth');
 
 // GET /api/images/12
 // Part image display
@@ -72,7 +73,7 @@ router.get('/:id', async (req, res) => {
 
 // DELETE /api/images/12
 // Part image delete
-router.delete('/:id', async (req, res) => {
+router.delete('/:id',requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
 

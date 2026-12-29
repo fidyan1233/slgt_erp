@@ -8,6 +8,8 @@
 //   return data;
 // }
 
+
+
 // export const api = {
 //   get: (path) => request(path),
 //   post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
@@ -107,22 +109,36 @@
 
 // Live backend URL Vercel environment variable se aayega.
 // Local development mein empty rahega aur Vite proxy use hoga.
+import { supabase } from "./lib/supabase";
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
+
 async function request(path, options = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  if (session?.access_token) {
+    headers.Authorization = `Bearer ${session.access_token}`;
+  }
+
   const res = await fetch(`${API_BASE_URL}/api${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers,
   });
 
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(data.message || 'Kuch ghalat ho gaya');
+    throw new Error(data.message || data.error || 'Kuch ghalat ho gaya');
   }
 
   return data;
 }
+
 
 export const api = {
   get: (path) => request(path),
@@ -242,12 +258,23 @@ export async function resizeImage(file, maxSize = 1200, quality = 0.82) {
 }
 
 // Upload image to backend
+
 export async function uploadImage(partId, blob) {
+  const { data: { session } } = await supabase.auth.getSession();
+
+  const headers = {
+    'Content-Type': 'image/jpeg',
+  };
+
+  if (session?.access_token) {
+    headers.Authorization = `Bearer ${session.access_token}`;
+  }
+
   const res = await fetch(
     `${API_BASE_URL}/api/parts/${partId}/images`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
+      headers,
       body: blob,
     }
   );
@@ -255,11 +282,12 @@ export async function uploadImage(partId, blob) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(data.message || 'Photo upload nahi hui');
+    throw new Error(data.message || data.error || 'Photo upload nahi hui');
   }
 
   return data;
 }
+
 
 // Litres formatting
 export const fmtL = (n) =>

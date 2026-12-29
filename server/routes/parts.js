@@ -194,7 +194,7 @@
 // module.exports = router;
 
 
-
+const { requireAdmin } = require('../middleware/auth');
 
 
 const express = require('express');
@@ -384,7 +384,7 @@ const rawImage = express.raw({
   limit: '4mb',
 });
 
-router.post('/:partId/images', rawImage, async (req, res) => {
+router.post('/:partId/images', requireAdmin, rawImage, async (req, res) => {
   try {
     const id = parsePartId(req.params.partId);
 
@@ -441,7 +441,7 @@ router.post('/:partId/images', rawImage, async (req, res) => {
 });
 
 // PUT /api/parts/PART-0001
-router.put('/:partId', async (req, res) => {
+router.put('/:partId', requireAdmin, async (req, res) => {
   try {
     const id = parsePartId(req.params.partId);
 
@@ -528,7 +528,7 @@ router.put('/:partId', async (req, res) => {
 });
 
 // DELETE /api/parts/PART-0001
-router.delete('/:partId', async (req, res) => {
+router.delete('/:partId', requireAdmin, async (req, res) => {
   try {
     const id = parsePartId(req.params.partId);
 

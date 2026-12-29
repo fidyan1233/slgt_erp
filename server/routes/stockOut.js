@@ -73,6 +73,7 @@
 
 const router = require('express').Router();
 const { query, withTransaction, PART_ID, toDate } = require('../db.pg');
+const { requireAdmin } = require('../middleware/auth');
 
 // Part details response format
 const PART_COLUMNS = `
@@ -125,7 +126,7 @@ router.get('/', async (req, res) => {
 });
 
 // Issue stock
-router.post('/', async (req, res) => {
+router.post('/',requireAdmin, async (req, res) => {
   try {
     const {
       partId,

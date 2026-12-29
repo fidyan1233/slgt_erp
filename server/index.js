@@ -47,6 +47,7 @@ app.use('/api/stock-out', require('./routes/stockOut'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/activity', require('./routes/activity'));
 app.use('/api/oil', require('./routes/oil'));
+app.use('/api/parcels', require('./routes/parcels'));
 
 // Error Handler
 app.use((err, req, res, next) => {

@@ -9,7 +9,7 @@ export default function OilByCrane() {
   const [range, setRange] = useState({ from: '', to: '' });
   const [error, setError] = useState('');
 
-  useEffect(() => { api.get('/oil/types').then(setOils).catch(() => {}); }, []);
+  useEffect(() => { api.get('/oil/types').then(setOils).catch(() => { }); }, []);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -63,7 +63,7 @@ export default function OilByCrane() {
             <tr><th>Crane</th>{oils.map((o) => <th key={o.id} className="num">{o.name}</th>)}<th className="num">Total</th></tr>
           </thead>
           <tbody>
-            {cranes.length === 0 && <tr><td colSpan={oils.length + 2} className="muted">Koi record nahi mila.</td></tr>}
+            {cranes.length === 0 && <tr><td colSpan={oils.length + 2} className="muted">No records found.</td></tr>}
             {cranes.map((c) => (
               <tr key={c.name || 'pending'}>
                 <td>{c.name || <span className="tag">(Remaining Crane Number)</span>}</td>
@@ -90,7 +90,8 @@ export default function OilByCrane() {
           )}
         </table>
       </div>
-      <p className="muted">Litres mein Net Used = Issue kiya hua − wapis aaya hua. Date filter issue ki date par lagta hai. Kisi number par mouse rakhein to issue aur wapis alag dikhta hai.</p>
-    </>
+      <p className="muted">
+        Net Used (Litres) = Oil Issued − Oil Returned. The date filter is based on the issue date. Hover over any number to view issued and returned quantities separately.
+      </p>    </>
   );
 }

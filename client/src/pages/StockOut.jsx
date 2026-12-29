@@ -39,7 +39,7 @@ export default function StockOut() {
       <form className="panel form-grid" onSubmit={submit}>
         <label className="full">Select Part *
           <select value={form.partId} onChange={(e) => set('partId', e.target.value)} required>
-            <option value="">-- Part chunein --</option>
+            <option value="">-- Select Part --</option>
             {parts.map((p) => (
               <option key={p._id} value={p.partId} disabled={p.quantity === 0}>
                 {p.partId} – {p.partName} ({p.partNumber}) – stock: {p.quantity}
@@ -70,7 +70,7 @@ export default function StockOut() {
         <table>
           <thead><tr><th>Date</th><th>Part ID</th><th>Name</th><th>Part No.</th><th>Category</th><th>Qty</th><th>Issued To</th><th>Issued For</th></tr></thead>
           <tbody>
-            {history.length === 0 && <tr><td colSpan="8" className="muted">Abhi koi entry nahi.</td></tr>}
+            {history.length === 0 && <tr><td colSpan="8" className="muted">No entries yet.</td></tr>}
             {history.map((r) => (
               <tr key={r._id}>
                 <td>{fmtDate(r.date)}</td><td><Link to={'/parts/' + r.partId}>{r.partId}</Link></td><td>{r.partName}</td><td>{r.partNumber}</td>

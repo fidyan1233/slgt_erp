@@ -93,7 +93,7 @@ export default function OilReceive() {
         <table>
           <thead><tr><th>Date</th><th>Oil</th><th className="num">Qty (L)</th><th>Received By</th><th>Supplier</th><th>Note</th><th /></tr></thead>
           <tbody>
-            {history.length === 0 && <tr><td colSpan="7" className="muted">Is date par koi entry nahi. Doosri date ke liye upar date filter use karein.</td></tr>}
+            {history.length === 0 && <tr><td colSpan="7" className="muted">Is date par No entries yet. Doosri date ke liye upar date filter use karein.</td></tr>}
             {history.map((h) => (
               <tr key={h.id}>
                 <td>{fmtDate(h.date)}{h.updatedAt && <span className="tag" title={'Edit hua: ' + fmtDateTime(h.updatedAt)}>edited</span>}</td><td>{h.oil}</td><td className="num">+{fmtL(h.quantity)}</td>

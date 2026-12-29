@@ -21,9 +21,9 @@ export default function Dashboard() {
     <>
       <h2>Dashboard</h2>
       {pendingCrane > 0 && (
-        <div className="alert warn">
-          {pendingCrane} oil issue mein crane abhi batana baaki hai. <Link to="/oil?pending=1">Dekhein aur update karein</Link>
-        </div>
+ <div className="alert warn">
+  {pendingCrane} oil issues are still awaiting Crane Numbers. <Link to="/oil?pending=1">View and update</Link>
+</div>
       )}
       <div className="cards">
         <div className="card"><span>Total Parts</span><strong>{data.totalParts}</strong></div>
@@ -48,7 +48,7 @@ export default function Dashboard() {
 
         <section className="panel">
           <h3>Recent Stock In</h3>
-          {data.recentIn.length === 0 ? <p className="muted">Abhi koi entry nahi.</p> : (
+          {data.recentIn.length === 0 ? <p className="muted">No entries yet.</p> : (
             <table>
               <thead><tr><th>Date</th><th>Part</th><th>Qty</th></tr></thead>
               <tbody>
@@ -59,7 +59,7 @@ export default function Dashboard() {
             </table>
           )}
           <h3 style={{ marginTop: 20 }}>Recent Stock Out</h3>
-          {data.recentOut.length === 0 ? <p className="muted">Abhi koi entry nahi.</p> : (
+          {data.recentOut.length === 0 ? <p className="muted">No entries yet.</p> : (
             <table>
               <thead><tr><th>Date</th><th>Part</th><th>Qty</th><th>To</th></tr></thead>
               <tbody>

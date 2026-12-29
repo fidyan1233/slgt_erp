@@ -619,9 +619,11 @@ const downloadOilReport = async () => {
           <tbody>
             {issues.length === 0 && (
               <tr>
-                <td colSpan="12" className="muted">
-                  {filters.from || filters.to ? 'Is date par koi record nahi. Doosri date ke liye upar date filter use karein.' : 'Koi record nahi mila.'}
-                </td>
+            <td colSpan="12" className="muted">
+  {filters.from || filters.to
+    ? 'No records found for this date. Use the date filter above to check another date.'
+    : 'No records found.'}
+</td>
               </tr>
             )}
             {issues.map((i) => (
@@ -665,9 +667,9 @@ const downloadOilReport = async () => {
           )}
         </table>
       </div>
-      <p className="muted">
-        Net Used = Issue kiya hua oil − wapis aaya hua oil. Peele rang ki rows mein crane abhi batana baaki hai: <b>+ Enter Crane Number</b> dabayein.
-      </p>
+ <p className="muted">
+  Net Used = Oil Issued − Oil Returned. Yellow-highlighted rows are awaiting Crane Numbers: click <b>+ Enter Crane Number</b>.
+</p>
 
       {editing && (
         <FormModal

@@ -642,6 +642,7 @@
 
 const router = require('express').Router();
 const { query, withTransaction } = require('../db.pg');
+const { requireAdmin } = require('../middleware/auth');
 
 // ---------- HELPERS ----------
 
@@ -921,7 +922,7 @@ router.get('/issues', async (req, res) => {
 });
 
 // POST /api/oil/issues
-router.post('/issues', async (req, res) => {
+router.post('/issues', requireAdmin, async (req, res) => {
   try {
     const b = req.body;
     const ml = parseQtyMl(b.quantity);
@@ -1000,7 +1001,7 @@ router.post('/issues', async (req, res) => {
 });
 
 // DELETE /api/oil/issues/:id
-router.delete('/issues/:id', async (req, res) => {
+router.delete('/issues/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -1105,7 +1106,7 @@ router.get('/returns', async (req, res) => {
 });
 
 // POST /api/oil/returns
-router.post('/returns', async (req, res) => {
+router.post('/returns', requireAdmin, async (req, res) => {
   try {
     const b = req.body;
     const ml = parseQtyMl(b.quantity);
@@ -1183,7 +1184,7 @@ router.post('/returns', async (req, res) => {
 });
 
 // DELETE /api/oil/returns/:id
-router.delete('/returns/:id', async (req, res) => {
+router.delete('/returns/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -1267,7 +1268,7 @@ router.get('/stock-in', async (req, res) => {
 });
 
 // POST /api/oil/stock-in
-router.post('/stock-in', async (req, res) => {
+router.post('/stock-in', requireAdmin, async (req, res) => {
   try {
     const b = req.body;
     const ml = parseQtyMl(b.quantity);
@@ -1325,7 +1326,7 @@ router.post('/stock-in', async (req, res) => {
 });
 
 // DELETE /api/oil/stock-in/:id
-router.delete('/stock-in/:id', async (req, res) => {
+router.delete('/stock-in/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -1469,7 +1470,7 @@ async function assertStockOk(client, oilIds) {
 // ---------- EDIT ISSUE ----------
 
 // PUT /api/oil/issues/:id
-router.put('/issues/:id', async (req, res) => {
+router.put('/issues/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const b = req.body || {};
@@ -1607,7 +1608,7 @@ router.put('/issues/:id', async (req, res) => {
 // ---------- EDIT RETURN ----------
 
 // PUT /api/oil/returns/:id
-router.put('/returns/:id', async (req, res) => {
+router.put('/returns/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const b = req.body || {};
@@ -1718,7 +1719,7 @@ router.put('/returns/:id', async (req, res) => {
 // ---------- EDIT STOCK IN ----------
 
 // PUT /api/oil/stock-in/:id
-router.put('/stock-in/:id', async (req, res) => {
+router.put('/stock-in/:id', requireAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const b = req.body || {};
